@@ -12,6 +12,112 @@ MATRIX_K44 = [0x57, 0xAB, 0xD5, 0xEA, 0x75, 0xBA, 0x5D, 0xAE]
 MATRIX_AES = [0xF1, 0xE3, 0xC7, 0x8F, 0x1F, 0x3E, 0x7C, 0xF8]
 CONST_C = 0x63
 
+# ============================================================================
+# PARSER & CUSTOM MATRIX INPUT
+# ============================================================================
+
+def parse_number(value_str):
+    """
+    Parse input number dari berbagai format:
+    - Hex: 0x57, 0xFF, FF (dengan atau tanpa 0x)
+    - Binary: 0b10101011, 10101011 (dengan atau tanpa 0b)
+    - Decimal: 87, 255
+    
+    Returns: integer value (0-255)
+    """
+    value_str = value_str.strip().upper()
+    
+    try:
+        # Hex format (0x prefix atau tidak)
+        if value_str.startswith('0X'):
+            return int(value_str, 16)
+        elif value_str.startswith('0B'):
+            return int(value_str, 2)
+        # Coba hex tanpa prefix (cek jika valid hex)
+        elif all(c in '0123456789ABCDEF' for c in value_str):
+            if len(value_str) <= 2:  # Likely hex
+                return int(value_str, 16)
+        # Binary format tanpa prefix
+        if all(c in '01' for c in value_str):
+            if len(value_str) == 8:  # Likely binary
+                return int(value_str, 2)
+        # Default: decimal
+        return int(value_str, 10)
+    except ValueError:
+        raise ValueError(f"Format tidak valid: '{value_str}'. Gunakan: 0x57, 0b10101011, atau 87")
+
+def generate_custom_matrix_from_row(first_row):
+    """
+    Generate 8x8 affine matrix dari 1 row pertama.
+    Row-row lainnya dibuat dengan left-rotating bit dari row pertama.
+    
+    Contoh: jika row 0 = 0x57 (01010111)
+    row 1 = 0xAE (10101110) - left rotate 1 bit
+    row 2 = 0x5D (01011101) - left rotate 2 bit
+    dst.
+    """
+    matrix = []
+    for i in range(8):
+        # Left rotate i kali
+        rotated = first_row
+        for _ in range(i):
+            # Left rotate: shift left 1, jika overflow masuk ke LSB
+            rotated = ((rotated << 1) | (rotated >> 7)) & 0xFF
+        matrix.append(rotated)
+    return matrix
+
+def get_custom_matrix_row():
+    """
+    Input 1 custom row affine matrix dari user.
+    Row lain akan di-generate otomatis dengan left-rotation.
+    """
+    print("\n" + "="*60)
+    print("INPUT CUSTOM AFFINE MATRIX (1 ROW)")
+    print("="*60)
+    print("Masukkan 1 nilai (0-255).")
+    print("Format yang didukung:")
+    print("  - Hex:     0x57, 0xFF, atau FF")
+    print("  - Binary:  0b10101011 atau 10101011")
+    print("  - Decimal: 87, 255")
+    print("-"*60)
+    
+    while True:
+        try:
+            user_input = input("Row 0 >>> ")
+            value = parse_number(user_input)
+            
+            if not (0 <= value <= 255):
+                print(f"❌ Error: Nilai harus antara 0-255, input: {value}")
+                continue
+            
+            print(f"✓ Row 0: {value} (0x{value:02X}, 0b{value:08b})")
+            
+            # Generate 7 row lainnya dengan left-rotation
+            custom_matrix = generate_custom_matrix_from_row(value)
+            print(f"\n✓ Generated {len(custom_matrix)} rows dengan left-rotation:")
+            for i, row in enumerate(custom_matrix):
+                print(f"  Row {i}: 0x{row:02X} (0b{row:08b})")
+            
+            return custom_matrix
+        except ValueError as e:
+            print(f"❌ {e}")
+
+def ask_custom_matrix():
+    """
+    Tanyakan user apakah ingin menambah custom matrix.
+    Return (True, matrix) atau (False, None)
+    """
+    print("\n" + "="*60)
+    print("TAMBAH CUSTOM AFFINE MATRIX?")
+    print("="*60)
+    choice = input("Tambah custom matrix? (y/n): ").strip().lower()
+    
+    if choice in ['y', 'yes']:
+        return True, get_custom_matrix_row()
+    else:
+        print("Skipped custom matrix.")
+        return False, None
+
 # Helper: Galois Field Inverse & Affine Transform (Mini version)
 def generate_sbox(matrix, const):
     # Tabel Log/Exp GF(2^8) poly 0x11B
@@ -255,15 +361,56 @@ def run_full_analysis(name, sbox):
     }
 
 # ============================================================================
+# DISPLAY FUNCTIONS
+# ============================================================================
+
+def print_matrix_comparison(name_aes, matrix_aes, name_k44, matrix_k44, name_custom=None, matrix_custom=None):
+    """
+    Print perbandingan 2 atau 3 affine matrices dalam format tabel.
+    """
+    print("\n" + "="*110)
+    print("PERBANDINGAN AFFINE MATRICES")
+    print("="*110)
+    
+    if name_custom:
+        # 3 matrices
+        print(f"| {'MATRIX':<20} | {'Row 0-1':<20} | {'Row 2-3':<20} | {'Row 4-5':<20} | {'Row 6-7':<20} |")
+        print("="*110)
+        
+        matrices = [(name_aes, matrix_aes), (name_k44, matrix_k44), (name_custom, matrix_custom)]
+    else:
+        # 2 matrices
+        print(f"| {'MATRIX':<20} | {'Row 0-1':<20} | {'Row 2-3':<20} | {'Row 4-5':<20} | {'Row 6-7':<20} |")
+        print("="*110)
+        matrices = [(name_aes, matrix_aes), (name_k44, matrix_k44)]
+    
+    for name, matrix in matrices:
+        row_pairs = []
+        for i in range(0, 8, 2):
+            pair = f"0x{matrix[i]:02X}, 0x{matrix[i+1]:02X}"
+            row_pairs.append(pair)
+        
+        print(f"| {name:<20} | {row_pairs[0]:<20} | {row_pairs[1]:<20} | {row_pairs[2]:<20} | {row_pairs[3]:<20} |")
+    
+    print("="*110)
+
+# ============================================================================
 # LANGKAH 6: EKSEKUSI UTAMA & KOMPARASI
 # ============================================================================
 
 def main():
-    print("="*60)
-    print("LANGKAH 1-4: GENERASI S-BOX (DARI CORE_LOGIC)")
-    print("="*60)
+    print("\n" + "="*70)
+    print("KRIPTOGRAFI S-BOX: ANALISIS LENGKAP")
+    print("="*70)
     
-    # 1. Run core_logic first
+    # 0. Tanya custom matrix
+    has_custom, custom_matrix = ask_custom_matrix()
+    
+    print("\n" + "="*70)
+    print("LANGKAH 1-4: GENERASI S-BOX (DARI CORE_LOGIC)")
+    print("="*70)
+    
+    # 1. Run core_logic
     gf = GaloisFieldAES()
     print("\nGENERASI S-BOX LANGKAH 1-4")
     print("Berdasarkan Paper: AES S-box modification uses affine matrices exploration")
@@ -276,24 +423,35 @@ def main():
     sbox_k44_core = generate_full_sbox(gf, MATRIX_K44)
     print_hex_table("PROPOSED K44 (PAPER)", sbox_k44_core)
     
-    print("\n" + "="*60)
+    # Generate & Print Custom S-box (jika ada)
+    if has_custom:
+        sbox_custom_core = generate_full_sbox(gf, custom_matrix)
+        print_hex_table("CUSTOM MATRIX", sbox_custom_core)
+    
+    # Print perbandingan matrices
+    if has_custom:
+        print_matrix_comparison("AES STANDARD", MATRIX_AES, "K44 PROPOSED", MATRIX_K44, "CUSTOM", custom_matrix)
+    else:
+        print_matrix_comparison("AES STANDARD", MATRIX_AES, "K44 PROPOSED", MATRIX_K44)
+    
+    print("\n" + "="*70)
     print("LANGKAH 5 & 6: PENGUJIAN 10 METRIK & KOMPARASI")
-    print("="*60)
+    print("="*70)
     
-    # 1. Generate S-box
-    print("Generating S-boxes...")
-    sbox_k44 = generate_sbox(MATRIX_K44, CONST_C)
+    # 2. Generate S-box untuk analisis
+    print("\nGenerating S-boxes for analysis...")
     sbox_aes = generate_sbox(MATRIX_AES, CONST_C)
+    sbox_k44 = generate_sbox(MATRIX_K44, CONST_C)
     
-    # 2. Run Analysis
-    res_k44 = run_full_analysis("S-box K44 (Proposed)", sbox_k44)
+    # 3. Run Analysis
     res_aes = run_full_analysis("S-box AES (Standard)", sbox_aes)
+    res_k44 = run_full_analysis("S-box K44 (Proposed)", sbox_k44)
     
-    # 3. Print Comparison Table
-    print("\n" + "="*85)
-    print(f"| {'METRIK':<15} | {'TARGET (Ideal)':<15} | {'AES STANDARD':<15} | {'K44 (PROPOSED)':<15} |")
-    print("="*85)
+    if has_custom:
+        sbox_custom = generate_sbox(custom_matrix, CONST_C)
+        res_custom = run_full_analysis("S-box CUSTOM", sbox_custom)
     
+    # 4. Print Comparison Table
     metrics_info = [
         ("NL", "High (Max 112)", "NL"),
         ("SAC", "0.5", "SAC"),
@@ -307,34 +465,57 @@ def main():
         ("CI", "High", "CI")
     ]
     
-    for label, target, key in metrics_info:
-        val_aes = res_aes[key]
-        val_k44 = res_k44[key]
+    if has_custom:
+        print("\n" + "="*120)
+        print(f"| {'METRIK':<10} | {'TARGET':<12} | {'AES STD':<15} | {'K44 PROP':<15} | {'CUSTOM':<15} |")
+        print("="*120)
         
-        # Format angka desimal
-        str_aes = f"{val_aes}" if isinstance(val_aes, int) else f"{val_aes:.5f}"
-        str_k44 = f"{val_k44}" if isinstance(val_k44, int) else f"{val_k44:.5f}"
-        
-        # Penanda Pemenang
-        marker = ""
-        if key == "SAC":
-            diff_aes = abs(0.5 - val_aes)
-            diff_k44 = abs(0.5 - val_k44)
-            if diff_k44 < diff_aes: marker = " << K44 UNGGUL"
-        elif key == "BIC-SAC":
-            diff_aes = abs(0.5 - val_aes)
-            diff_k44 = abs(0.5 - val_k44)
-            if diff_k44 < diff_aes: marker = " << K44 UNGGUL"
+        for label, target, key in metrics_info:
+            val_aes = res_aes[key]
+            val_k44 = res_k44[key]
+            val_custom = res_custom[key]
             
-        print(f"| {label:<15} | {target:<15} | {str_aes:<15} | {str_k44:<15} |{marker}")
+            # Format
+            str_aes = f"{val_aes}" if isinstance(val_aes, int) else f"{val_aes:.5f}"
+            str_k44 = f"{val_k44}" if isinstance(val_k44, int) else f"{val_k44:.5f}"
+            str_custom = f"{val_custom}" if isinstance(val_custom, int) else f"{val_custom:.5f}"
+            
+            print(f"| {label:<10} | {target:<12} | {str_aes:<15} | {str_k44:<15} | {str_custom:<15} |")
         
-    print("="*85)
-    print("\nKESIMPULAN:")
-    print("1. K44 memiliki nilai NL, LAP, DAP, DU, AD, dan CI yang SETARA dengan AES.")
-    print("   Ini menjamin tingkat keamanan dasar yang sama kuatnya.")
-    print("2. K44 memiliki nilai SAC dan BIC-SAC yang LEBIH MENDEKATI 0.5 (Ideal).")
-    print("   SAC K44 = {:.5f} vs AES = {:.5f}".format(res_k44['SAC'], res_aes['SAC']))
-    print("   Hal ini membuktikan klaim paper bahwa K44 memiliki sifat 'Avalanche' yang lebih baik.")
+        print("="*120)
+    else:
+        print("\n" + "="*95)
+        print(f"| {'METRIK':<10} | {'TARGET':<12} | {'AES STANDARD':<15} | {'K44 PROPOSED':<15} |")
+        print("="*95)
+        
+        for label, target, key in metrics_info:
+            val_aes = res_aes[key]
+            val_k44 = res_k44[key]
+            
+            # Format
+            str_aes = f"{val_aes}" if isinstance(val_aes, int) else f"{val_aes:.5f}"
+            str_k44 = f"{val_k44}" if isinstance(val_k44, int) else f"{val_k44:.5f}"
+            
+            print(f"| {label:<10} | {target:<12} | {str_aes:<15} | {str_k44:<15} |")
+        
+        print("="*95)
+    
+    print("\n" + "="*70)
+    print("KESIMPULAN")
+    print("="*70)
+    if has_custom:
+        print("Analisis dilakukan terhadap 3 affine matrices:") 
+        print(f"  1. AES STANDARD (Rijndael)")
+        print(f"  2. K44 PROPOSED (dari Paper)")
+        print(f"  3. CUSTOM (User Input: Row 0 = 0x{custom_matrix[0]:02X})")
+    else:
+        print("Analisis dilakukan terhadap 2 affine matrices:")
+        print(f"  1. AES STANDARD (Rijndael)")
+        print(f"  2. K44 PROPOSED (dari Paper)")
+    
+    print("\nMetrik-metrik yang dianalisis:")
+    print("  - NL, LAP, DAP, DU, AD, CI: Keamanan dasar S-box")
+    print("  - SAC, BIC-SAC: Kualitas Avalanche Effect")
 
 if __name__ == "__main__":
     main()
