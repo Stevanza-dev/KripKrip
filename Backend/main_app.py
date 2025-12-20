@@ -12,6 +12,38 @@ MATRIX_K44 = [0x57, 0xAB, 0xD5, 0xEA, 0x75, 0xBA, 0x5D, 0xAE]
 MATRIX_AES = [0xF1, 0xE3, 0xC7, 0x8F, 0x1F, 0x3E, 0x7C, 0xF8]
 CONST_C = 0x63
 
+# Module-level holders and helper class for custom matrix / S-box so other modules can reuse
+sbox_custom = None
+custom_matrix_assigned = None
+custom_sbox_obj = None
+
+
+class CustomSBox:
+    """Container for a user-defined affine matrix and its derived S-box.
+
+    Attributes:
+        matrix: list[int] - 8 integers (rows)
+        sbox: list[int] or None - generated S-box (None until generated)
+    """
+    def __init__(self, matrix=None):
+        self.matrix = matrix
+        self.sbox = None
+
+    def generate(self, gf=None):
+        if self.matrix is None:
+            raise ValueError("Custom matrix not set")
+        if gf is None:
+            gf = GaloisFieldAES()
+        self.sbox = generate_full_sbox(gf, self.matrix)
+        return self.sbox
+
+    def is_generated(self):
+        return self.sbox is not None
+
+    def __repr__(self):
+        rows = ','.join([f'0x{r:02X}' for r in self.matrix]) if self.matrix else 'None'
+        return f"CustomSBox(matrix=[{rows}], generated={'yes' if self.sbox else 'no'})"
+
 # ============================================================================
 # PARSER & CUSTOM MATRIX INPUT
 # ============================================================================
@@ -131,6 +163,21 @@ def get_custom_matrix_row():
 
             # Validasi invertibilitas (syarat bijective di langkah 4)
             invertible = is_gf2_matrix_invertible(custom_matrix)
+            # Before returning, register the chosen matrix and its derived S-box globally
+            global custom_matrix_assigned, sbox_custom, custom_sbox_obj
+            custom_matrix_assigned = custom_matrix
+
+            # Create a CustomSBox instance and generate its S-box (best-effort)
+            custom_sbox_obj = CustomSBox(matrix=custom_matrix)
+            try:
+                custom_sbox_obj.generate()
+                sbox_custom = custom_sbox_obj.sbox  # backward compatibility
+                print('\n✓ Custom S-box generated and registered as CustomSBox instance.')
+                print(f'  {custom_sbox_obj}')
+            except Exception as e:
+                print(f"❌ Gagal menghasilkan S-box dari custom matrix: {e}")
+                sbox_custom = None
+
             if invertible:
                 print("\n✓ Matrix invertible di GF(2) → berpeluang BIJECTIVE (Langkah 4).")
                 return custom_matrix
@@ -140,6 +187,9 @@ def get_custom_matrix_row():
                 if use_anyway in ["y", "yes"]:
                     return custom_matrix
                 # jika tidak, ulang input
+                # also clear the registered values to avoid confusion
+                custom_matrix_assigned = None
+                sbox_custom = None
                 continue
         except ValueError as e:
             print(f"❌ {e}")
@@ -440,7 +490,7 @@ def print_matrix_comparison(name_aes, matrix_aes, name_k44, matrix_k44, name_cus
 # LANGKAH 6: EKSEKUSI UTAMA & KOMPARASI
 # ============================================================================
 
-def main():
+def run_analysis():
     print("\n" + "="*70)
     print("KRIPTOGRAFI S-BOX: ANALISIS LENGKAP")
     print("="*70)
@@ -490,8 +540,28 @@ def main():
     res_k44 = run_full_analysis("S-box K44 (Proposed)", sbox_k44)
     
     if has_custom:
-        sbox_custom = generate_sbox(custom_matrix, CONST_C)
-        res_custom = run_full_analysis("S-box CUSTOM", sbox_custom)
+        # Prefer the module-level registered CustomSBox instance if available
+        global custom_sbox_obj, sbox_custom, custom_matrix_assigned
+        if getattr(custom_sbox_obj, 'is_generated', lambda: False)() and custom_sbox_obj.sbox is not None:
+            sbox_to_use = custom_sbox_obj.sbox
+        elif sbox_custom is not None:
+            # backward-compatible: if older code registered sbox_custom directly
+            sbox_to_use = sbox_custom
+        elif custom_matrix_assigned is not None:
+            # generate on demand and register into CustomSBox
+            custom_sbox_obj = CustomSBox(matrix=custom_matrix_assigned)
+            try:
+                custom_sbox_obj.generate()
+                sbox_to_use = custom_sbox_obj.sbox
+                sbox_custom = sbox_to_use
+            except Exception:
+                sbox_to_use = generate_sbox(custom_matrix, CONST_C)
+                sbox_custom = sbox_to_use
+        else:
+            # Fallback to the freshly supplied matrix for this run
+            sbox_to_use = generate_sbox(custom_matrix, CONST_C)
+            sbox_custom = sbox_to_use
+        res_custom = run_full_analysis("S-box CUSTOM", sbox_to_use)
     
     # 4. Print Comparison Table
     metrics_info = [
@@ -559,5 +629,80 @@ def main():
     print("  - NL, LAP, DAP, DU, AD, CI: Keamanan dasar S-box")
     print("  - SAC, BIC-SAC: Kualitas Avalanche Effect")
 
+
+# ------------------------- Dependency & Tool Helpers -----------------------
+
+def check_optional_dependencies():
+    """Check whether Pillow, matplotlib and numpy are available and print versions."""
+    status = {}
+    try:
+        import PIL as _PIL
+        status['Pillow'] = getattr(_PIL, '__version__', 'unknown')
+    except Exception as e:
+        status['Pillow'] = None
+    try:
+        import matplotlib as _mpl
+        status['matplotlib'] = getattr(_mpl, '__version__', 'unknown')
+    except Exception:
+        status['matplotlib'] = None
+    try:
+        import numpy as _np
+        status['numpy'] = getattr(_np, '__version__', 'unknown')
+    except Exception:
+        status['numpy'] = None
+    print('\nOptional dependencies:')
+    for k, v in status.items():
+        print(f"  - {k}: {'INSTALLED ' + v if v else 'NOT INSTALLED'}")
+    return status
+
+
+def install_optional_dependencies():
+    """Attempt to install the optional dependencies using pip."""
+    print('\nInstalling optional packages: pillow matplotlib numpy')
+    import subprocess
+    cmd = [sys.executable, '-m', 'pip', 'install', 'pillow', 'matplotlib', 'numpy']
+    try:
+        subprocess.check_call(cmd)
+        print('✅ Installation finished. You may need to restart VS Code language server.')
+    except subprocess.CalledProcessError as e:
+        print(f'❌ Installation failed: {e}')
+
+
+def launch_image_tool():
+    """Try to import and launch the image_encrypt_tool's CLI."""
+    try:
+        from image_encrypt_tool import main as image_main
+        image_main()
+    except Exception as e:
+        print(f"❌ Could not launch image tool: {e}")
+        print("Tip: Install optional deps with menu option 'Check/Install Optional Dependencies'.")
+
+
+def main_menu():
+    while True:
+        print('\n' + "="*70)
+        print('MAIN MENU - KripKrip Tools')
+        print("="*70)
+        print('1. Run S-box Analysis')
+        print('2. Check optional dependencies (Pillow/matplotlib/numpy)')
+        print('3. Install optional dependencies')
+        print('4. Launch Image Encryption Tool')
+        print('5. Exit')
+        choice = input('Pilihan: ').strip()
+        if choice == '1':
+            run_analysis()
+        elif choice == '2':
+            check_optional_dependencies()
+        elif choice == '3':
+            install_optional_dependencies()
+        elif choice == '4':
+            launch_image_tool()
+        elif choice == '5':
+            print('\nBye!')
+            break
+        else:
+            print('❌ Invalid')
+
+
 if __name__ == "__main__":
-    main()
+    main_menu()

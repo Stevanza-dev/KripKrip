@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+pydantic
+pytest
+requests
+pillow
+matplotlib
+numpy
