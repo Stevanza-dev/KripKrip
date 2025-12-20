@@ -66,6 +66,37 @@ def generate_custom_matrix_from_row(first_row):
         matrix.append(rotated)
     return matrix
 
+def is_gf2_matrix_invertible(matrix_rows):
+    """
+    Cek apakah matriks 8x8 (tiap baris berupa integer 8-bit) invertible di GF(2).
+    Metode: Eliminasi Gauss mod 2 (XOR).
+    Return: True jika rank==8, else False.
+    """
+    rows = matrix_rows[:]  # salin
+    rank = 0
+    for col in range(8):
+        # Cari pivot pada baris >= rank yang punya bit 'col'
+        pivot = -1
+        mask = 1 << col
+        for r in range(rank, 8):
+            if rows[r] & mask:
+                pivot = r
+                break
+        if pivot == -1:
+            # Tidak ada pivot pada kolom ini
+            continue
+        # Tukar baris pivot ke posisi 'rank'
+        if pivot != rank:
+            rows[rank], rows[pivot] = rows[pivot], rows[rank]
+        # Eliminasi bit 'col' pada baris lain
+        for r in range(8):
+            if r != rank and (rows[r] & mask):
+                rows[r] ^= rows[rank]
+        rank += 1
+        if rank == 8:
+            break
+    return rank == 8
+
 def get_custom_matrix_row():
     """
     Input 1 custom row affine matrix dari user.
@@ -97,8 +128,19 @@ def get_custom_matrix_row():
             print(f"\n✓ Generated {len(custom_matrix)} rows dengan left-rotation:")
             for i, row in enumerate(custom_matrix):
                 print(f"  Row {i}: 0x{row:02X} (0b{row:08b})")
-            
-            return custom_matrix
+
+            # Validasi invertibilitas (syarat bijective di langkah 4)
+            invertible = is_gf2_matrix_invertible(custom_matrix)
+            if invertible:
+                print("\n✓ Matrix invertible di GF(2) → berpeluang BIJECTIVE (Langkah 4).")
+                return custom_matrix
+            else:
+                print("\n❌ Matrix TIDAK invertible di GF(2) → Langkah 4 (Bijective) akan GAGAL.")
+                use_anyway = input("Tetap gunakan matrix ini? (y/n): ").strip().lower()
+                if use_anyway in ["y", "yes"]:
+                    return custom_matrix
+                # jika tidak, ulang input
+                continue
         except ValueError as e:
             print(f"❌ {e}")
 
