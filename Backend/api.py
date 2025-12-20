@@ -6,14 +6,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from typing import Optional
 
-from core_logic import GaloisFieldAES, generate_full_sbox, MATRIX_AES, MATRIX_K44
-from image_encrypt_tool import encrypt_bytes_bytes, decrypt_bytes_bytes, key_to_16_bytes
-from schemas import (
+from .core_logic import GaloisFieldAES, generate_full_sbox, MATRIX_AES, MATRIX_K44
+from .image_encrypt_tool import encrypt_bytes_bytes, decrypt_bytes_bytes, key_to_16_bytes
+from .schemas import (
     SBoxModel, ListResponse, SBoxResponse,
     EncryptRequest, EncryptResponse, DecryptRequest,
     ImageEncryptRequest, ImageEncryptResponse, ImageMeta
 )
-import sbox_store
+from . import sbox_store
 
 
 app = FastAPI(title='KripKrip API')

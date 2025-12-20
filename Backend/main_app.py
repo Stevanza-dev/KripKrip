@@ -1,6 +1,6 @@
 import math
 import sys
-from core_logic import GaloisFieldAES, affine_transform, generate_full_sbox, print_hex_table, MATRIX_AES, MATRIX_K44, CONST_C
+from .core_logic import GaloisFieldAES, affine_transform, generate_full_sbox, print_hex_table, MATRIX_AES, MATRIX_K44, CONST_C
 
 # ============================================================================
 # 0. SETUP & DATA (S-BOX DARI LANGKAH SEBELUMNYA)

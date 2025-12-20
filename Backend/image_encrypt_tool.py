@@ -13,9 +13,9 @@ except Exception as e:
     plt = None
     np = None
 
-from core_logic import GaloisFieldAES, generate_full_sbox, MATRIX_AES, MATRIX_K44
-from main_app import parse_number, generate_custom_matrix_from_row
-import main_app
+from .core_logic import GaloisFieldAES, generate_full_sbox, MATRIX_AES, MATRIX_K44
+from .main_app import parse_number, generate_custom_matrix_from_row
+from . import main_app
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), 'output_images')
 os.makedirs(OUTPUT_DIR, exist_ok=True)

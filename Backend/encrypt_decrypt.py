@@ -1,7 +1,7 @@
 import sys
 import base64
-from core_logic import GaloisFieldAES, generate_full_sbox, MATRIX_AES, MATRIX_K44, CONST_C
-from main_app import generate_custom_matrix_from_row, parse_number
+from .core_logic import GaloisFieldAES, generate_full_sbox, MATRIX_AES, MATRIX_K44, CONST_C
+from .main_app import generate_custom_matrix_from_row, parse_number
 
 # ============================================================================
 # LOGIKA ENKRIPSI & DEKRIPSI (DENGAN KEY & BASE64)
