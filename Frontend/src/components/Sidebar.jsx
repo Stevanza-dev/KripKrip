@@ -1,8 +1,8 @@
 import React from 'react';
-import { Lock, Unlock, Type, FileText, Info, Home } from 'lucide-react';
+import { Lock, Unlock, Type, FileText, Info, Home, Sun, Moon } from 'lucide-react';
 import logo from '../assets/logo-noText.png';
 
-export const Sidebar = ({ activeTab, setActiveTab }) => {
+export const Sidebar = ({ activeTab, setActiveTab, isDarkMode, toggleDarkMode }) => {
   const tabs = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'sbox-generator', label: 'S-box Generator & Analysis', icon: FileText },
@@ -15,16 +15,16 @@ export const Sidebar = ({ activeTab, setActiveTab }) => {
   ];
 
   return (
-    <div className="w-100 bg-white border-r border-gray-200 h-screen flex flex-col">
-      <div className="p-6 border-b border-gray-200">
+    <div className="w-100 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 h-screen flex flex-col transition-colors duration-300">
+      <div className="p-6 border-b border-gray-200 dark:border-slate-800">
         <button
           onClick={() => setActiveTab('home')}
           className="flex items-center gap-3 hover:opacity-80 transition-opacity w-full text-left"
         >
-          <img src={logo} alt="KripKrip Logo" className="w-20 h-20" />
+          <img src={logo} alt="KripKrip Logo" className="w-20 h-20 bg-white rounded-full p-1" />
           <div>
-            <h1 className="text-xl font-bold text-gray-900">KripKrip</h1>
-            <p className="text-xs text-gray-500 mt-1">Encryption Tool</p>
+            <h1 className="text-xl font-bold text-gray-900 dark:text-white">KripKrip</h1>
+            <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">Encryption Tool</p>
           </div>
         </button>
       </div>
@@ -38,8 +38,8 @@ export const Sidebar = ({ activeTab, setActiveTab }) => {
                 <button
                   onClick={() => setActiveTab(tab.id)}
                   className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${activeTab === tab.id
-                    ? 'bg-gray-100 text-gray-900'
-                    : 'text-gray-600 hover:bg-gray-50'
+                    ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300'
+                    : 'text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800'
                     }`}
                 >
                   <Icon className="w-5 h-5" />
@@ -51,8 +51,24 @@ export const Sidebar = ({ activeTab, setActiveTab }) => {
         </ul>
       </nav>
 
-      <div className="p-4 border-t border-gray-200 text-xs text-gray-500">
-        <p>Backend: <code className="bg-gray-100 px-1 rounded">FastAPI</code></p>
+      <div className="p-4 border-t border-gray-200 dark:border-slate-800 space-y-4">
+        <button
+          onClick={toggleDarkMode}
+          className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
+        >
+          <span className="text-sm font-medium flex items-center gap-2">
+            {isDarkMode ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            {isDarkMode ? 'Dark Mode' : 'Light Mode'}
+          </span>
+          <div className={`w-8 h-4 rounded-full relative transition-colors ${isDarkMode ? 'bg-indigo-600' : 'bg-gray-300'}`}>
+            <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform duration-200 ${isDarkMode ? 'left-4.5 translate-x-3.5' : 'left-0.5'}`} />
+          </div>
+        </button>
+
+        <div className="text-xs text-gray-500 dark:text-slate-500 flex justify-between px-1">
+          <span>Backend Status:</span>
+          <code className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-1.5 py-0.5 rounded font-mono text-[10px]">Online</code>
+        </div>
       </div>
     </div>
   );

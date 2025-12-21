@@ -11,17 +11,32 @@ import { About } from './components/About';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  const toggleDarkMode = () => {
+    setIsDarkMode(!isDarkMode);
+    if (!isDarkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  };
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
-      
+    <div className="flex h-screen bg-gray-50 dark:bg-slate-950 transition-colors duration-300">
+      <Sidebar
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        isDarkMode={isDarkMode}
+        toggleDarkMode={toggleDarkMode}
+      />
+
       <main className="flex-1 overflow-auto">
         <div className="p-8">
           {activeTab === 'home' && <Home setActiveTab={setActiveTab} />}
-          {activeTab === 'sbox-generator' && <SBoxGenerator />}      
+          {activeTab === 'sbox-generator' && <SBoxGenerator />}
           {activeTab === 'encrypt-text' && <TextEncryption />}
-          {activeTab === 'decrypt-text' && <TextDecryption />}    
+          {activeTab === 'decrypt-text' && <TextDecryption />}
           {activeTab === 'encrypt-image' && <ImageEncryption />}
           {activeTab === 'decrypt-image' && <ImageDecryption />}
           {activeTab === 'sbox-manager' && <SBoxManager />}

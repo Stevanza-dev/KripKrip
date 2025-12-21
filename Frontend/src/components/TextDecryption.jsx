@@ -16,7 +16,7 @@ export const TextDecryption = () => {
   const [savedSboxes, setSavedSboxes] = useState([]);
 
   useEffect(() => {
-    api.listSboxes().then(data => setSavedSboxes(data.sboxes || [])).catch(() => {});
+    api.listSboxes().then(data => setSavedSboxes(data.sboxes || [])).catch(() => { });
   }, []);
 
   const handleLoadSaved = async (name) => {
@@ -66,76 +66,92 @@ export const TextDecryption = () => {
   };
 
   return (
-    <div className="max-w-4xl">
-      <div className="flex items-center gap-3 mb-6">
-        <Unlock className="w-8 h-8 text-gray-700" />
-        <h1 className="text-3xl font-bold text-gray-900">Text Decryption</h1>
+    <div className="max-w-4xl max-w-7xl mx-auto space-y-8 pb-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="p-3 bg-gradient-to-br from-orange-500 to-amber-600 rounded-xl shadow-lg">
+            <Unlock className="w-8 h-8 text-white" />
+          </div>
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-gray-900 to-gray-600 dark:from-white dark:to-slate-400">
+              Text Decryption
+            </h1>
+            <p className="text-sm text-gray-500 dark:text-slate-400 font-medium">
+              Decrypt your encrypted messages securely
+            </p>
+          </div>
+        </div>
       </div>
 
       {error && <Alert type="error" message={error} onClose={() => setError(null)} />}
       {success && <Alert type="success" message={success} onClose={() => setSuccess(null)} />}
 
-      <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-6">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 shadow-sm space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
             Ciphertext (Base64)
           </label>
           <textarea
             value={ciphertext}
             onChange={(e) => setCiphertext(e.target.value)}
-            placeholder="Paste ciphertext in Base64 format"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-500 focus:border-transparent font-mono text-sm"
+            placeholder="Paste ciphertext in Base64 format..."
+            className="w-full px-4 py-3 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-gray-900 dark:text-white rounded-xl focus:ring-2 focus:ring-orange-500 outline-none font-mono text-sm transition-colors"
             rows={4}
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
             Decryption Key
           </label>
           <input
             type="text"
             value={key}
             onChange={(e) => setKey(e.target.value)}
-            placeholder="Enter decryption key"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-500 focus:border-transparent"
+            placeholder="Enter decryption key..."
+            className="w-full px-4 py-3 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-gray-900 dark:text-white rounded-xl focus:ring-2 focus:ring-orange-500 outline-none transition-colors"
           />
         </div>
 
-        <SBoxSelector
-          value={sboxType}
-          onChange={setSboxType}
-          customSbox={customSbox}
-          onCustomSboxChange={setCustomSbox}
-          savedSboxes={savedSboxes}
-          onLoadSaved={handleLoadSaved}
-        />
+        <div className="p-4 bg-gray-50 dark:bg-slate-950/50 rounded-xl border border-gray-100 dark:border-slate-800">
+          <SBoxSelector
+            value={sboxType}
+            onChange={setSboxType}
+            customSbox={customSbox}
+            onCustomSboxChange={setCustomSbox}
+            savedSboxes={savedSboxes}
+            onLoadSaved={handleLoadSaved}
+          />
+        </div>
 
         <button
           onClick={handleDecrypt}
           disabled={loading || !ciphertext || !key}
-          className="w-full bg-gray-800 text-white py-3 rounded-lg font-medium hover:bg-gray-900 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+          className="w-full bg-orange-600 dark:bg-orange-500 text-white py-4 rounded-xl font-bold text-lg hover:bg-orange-700 dark:hover:bg-orange-600 disabled:bg-gray-300 dark:disabled:bg-slate-700 disabled:cursor-not-allowed transition-all shadow-lg shadow-orange-200 dark:shadow-none flex items-center justify-center gap-3"
         >
           {loading ? (
             <>
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Loader2 className="w-6 h-6 animate-spin" />
               Decrypting...
             </>
           ) : (
             <>
-              <Unlock className="w-5 h-5" />
+              <Unlock className="w-6 h-6" />
               Decrypt Text
             </>
           )}
         </button>
 
         {plaintext && (
-          <div className="border-t pt-6">
-            <p className="text-sm font-medium text-gray-700 mb-2">Plaintext:</p>
+          <div className="mt-8 pt-8 border-t border-gray-100 dark:border-slate-800 animate-in fade-in slide-in-from-bottom-4">
+            <p className="text-sm font-bold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+              <Unlock className="w-4 h-4 text-emerald-500" />
+              Plaintext Result
+            </p>
             <textarea
               value={plaintext}
               readOnly
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50"
+              className="w-full px-4 py-3 border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-gray-600 dark:text-slate-400 rounded-xl focus:outline-none cursor-text select-all"
               rows={4}
             />
           </div>
