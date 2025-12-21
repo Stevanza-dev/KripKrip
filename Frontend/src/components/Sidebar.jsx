@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lock, Unlock, Type, FileText, Info, Home, Sun, Moon } from 'lucide-react';
+import { Lock, Unlock, Type, FileText, Info, Home, Sun, Moon, Users } from 'lucide-react';
 import logo from '../assets/logo-noText.png';
 
 export const Sidebar = ({ activeTab, setActiveTab, isDarkMode, toggleDarkMode }) => {
@@ -11,6 +11,7 @@ export const Sidebar = ({ activeTab, setActiveTab, isDarkMode, toggleDarkMode })
     { id: 'encrypt-image', label: 'Image Encryption', icon: Lock },
     { id: 'decrypt-image', label: 'Image Decryption', icon: Unlock },
     { id: 'sbox-manager', label: 'S-box Manager', icon: FileText },
+    { id: 'team', label: 'Our Team', icon: Users },
     { id: 'about', label: 'About', icon: Info }
   ];
 

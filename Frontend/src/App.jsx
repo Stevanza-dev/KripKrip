@@ -8,6 +8,7 @@ import { ImageEncryption } from './components/ImageEncryption';
 import { ImageDecryption } from './components/ImageDecryption';
 import { SBoxManager } from './components/SBoxManager';
 import { About } from './components/About';
+import { TeamMembers } from './components/TeamMembers';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');
@@ -40,6 +41,7 @@ export default function App() {
           {activeTab === 'encrypt-image' && <ImageEncryption />}
           {activeTab === 'decrypt-image' && <ImageDecryption />}
           {activeTab === 'sbox-manager' && <SBoxManager />}
+          {activeTab === 'team' && <TeamMembers />}
           {activeTab === 'about' && <About />}
         </div>
       </main>
