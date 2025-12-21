@@ -1,6 +1,6 @@
 import React from 'react';
 import { Lock, Unlock, Type, FileText, Info, Home } from 'lucide-react';
-import logo from '../assets/logo-notext.png';
+import logo from '../assets/logo-noText.png';
 
 export const Sidebar = ({ activeTab, setActiveTab }) => {
   const tabs = [
@@ -17,7 +17,7 @@ export const Sidebar = ({ activeTab, setActiveTab }) => {
   return (
     <div className="w-100 bg-white border-r border-gray-200 h-screen flex flex-col">
       <div className="p-6 border-b border-gray-200">
-        <button 
+        <button
           onClick={() => setActiveTab('home')}
           className="flex items-center gap-3 hover:opacity-80 transition-opacity w-full text-left"
         >
@@ -37,11 +37,10 @@ export const Sidebar = ({ activeTab, setActiveTab }) => {
               <li key={tab.id}>
                 <button
                   onClick={() => setActiveTab(tab.id)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                    activeTab === tab.id
-                      ? 'bg-gray-100 text-gray-900'
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${activeTab === tab.id
+                    ? 'bg-gray-100 text-gray-900'
+                    : 'text-gray-600 hover:bg-gray-50'
+                    }`}
                 >
                   <Icon className="w-5 h-5" />
                   {tab.label}
@@ -53,7 +52,7 @@ export const Sidebar = ({ activeTab, setActiveTab }) => {
       </nav>
 
       <div className="p-4 border-t border-gray-200 text-xs text-gray-500">
-        <p>Backend: <code className="bg-gray-100 px-1 rounded">localhost:8000</code></p>
+        <p>Backend: <code className="bg-gray-100 px-1 rounded">FastAPI</code></p>
       </div>
     </div>
   );
