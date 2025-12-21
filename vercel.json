@@ -1,0 +1,25 @@
+{
+    "builds": [
+        {
+            "src": "Backend/api.py",
+            "use": "@vercel/python"
+        },
+        {
+            "src": "Frontend/package.json",
+            "use": "@vercel/static-build",
+            "config": {
+                "distDir": "dist"
+            }
+        }
+    ],
+    "rewrites": [
+        {
+            "source": "/api/(.*)",
+            "destination": "/Backend/api.py"
+        },
+        {
+            "source": "/(.*)",
+            "destination": "/Frontend/$1"
+        }
+    ]
+}

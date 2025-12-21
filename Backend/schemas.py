@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, validator
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 import base64
 
 
@@ -68,3 +68,40 @@ class ImageEncryptRequest(BaseModel):
 
 class ImageEncryptResponse(BaseModel):
     image_meta: ImageMeta
+
+
+class GenerateSBoxRequest(BaseModel):
+    matrix_type: str = 'aes'
+    custom_matrix: Optional[List[int]] = None
+    custom_row0: Optional[int] = None
+
+
+class GenerateSBoxResponse(BaseModel):
+    sbox: List[int]
+    matrix: List[int]
+    matrix_type: str
+    is_valid: bool
+
+
+class AnalyzeSBoxRequest(BaseModel):
+    sbox: List[int]
+
+
+class AnalyzeSBoxResponse(BaseModel):
+    metrics: Dict[str, Any]
+    ideal_values: Dict[str, Any]
+
+
+class CompareSBoxRequest(BaseModel):
+    sbox1: List[int]
+    sbox2: List[int]
+    name1: Optional[str] = "S-box 1"
+    name2: Optional[str] = "S-box 2"
+
+
+class CompareSBoxResponse(BaseModel):
+    sbox1_name: str
+    sbox2_name: str
+    sbox1_metrics: Dict[str, Any]
+    sbox2_metrics: Dict[str, Any]
+    winner: Dict[str, str]

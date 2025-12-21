@@ -8,50 +8,50 @@ export const SBoxGenerator = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
-  
+
   const [generatedSBox, setGeneratedSBox] = useState(null);
   const [sboxMetrics, setSboxMetrics] = useState(null);
   const [compareMode, setCompareMode] = useState(false);
   const [compareSBox, setCompareSBox] = useState(null);
   const [comparisonResult, setComparisonResult] = useState(null);
-  
+
   const [saveName, setSaveName] = useState('');
   const [showSaveDialog, setShowSaveDialog] = useState(false);
 
   const abortControllerRef = useRef(null);
 
-  const API_BASE = 'http://localhost:8000';
+  const API_BASE = '/api';
 
   // Parser untuk berbagai format input (sama seperti terminal)
   const parseNumberInput = (input) => {
     const str = input.trim().toUpperCase();
-    
+
     // Hex dengan 0x prefix
     if (str.startsWith('0X')) {
       return parseInt(str, 16);
     }
-    
+
     // Binary dengan 0b prefix
     if (str.startsWith('0B')) {
       return parseInt(str.slice(2), 2);
     }
-    
+
     // Hex tanpa prefix (cek jika valid hex)
     if (/^[0-9A-F]{1,2}$/.test(str)) {
       return parseInt(str, 16);
     }
-    
+
     // Binary tanpa prefix (8 bit)
     if (/^[01]{8}$/.test(str)) {
       return parseInt(str, 2);
     }
-    
+
     // Decimal
     const num = parseInt(str, 10);
     if (!isNaN(num)) {
       return num;
     }
-    
+
     throw new Error(`Format tidak valid: "${input}". Gunakan: 0x57, 0b10101011, FF, 10101011, atau 87`);
   };
 
@@ -75,18 +75,18 @@ export const SBoxGenerator = () => {
         try {
           // Parse dengan multi-format parser
           const num = parseNumberInput(customRow0);
-          
+
           if (num < 0 || num > 255) {
             throw new Error('Nilai harus 0-255');
           }
-          
+
           requestBody.custom_row0 = num;
-          
+
           // Show parsed value untuk konfirmasi
           const hexVal = '0x' + num.toString(16).toUpperCase().padStart(2, '0');
           const binVal = '0b' + num.toString(2).padStart(8, '0');
           console.log(`Parsed: ${num} (${hexVal}, ${binVal})`);
-          
+
         } catch (parseError) {
           setError(parseError.message);
           setLoading(false);
@@ -108,7 +108,7 @@ export const SBoxGenerator = () => {
 
       const data = await response.json();
       setGeneratedSBox(data);
-      
+
       // Show parsed value in success message
       let parsedInfo = '';
       if (matrixType === 'custom' && customRow0) {
@@ -117,9 +117,9 @@ export const SBoxGenerator = () => {
         const binVal = '0b' + num.toString(2).padStart(8, '0');
         parsedInfo = ` | Input: ${num} (${hexVal}, ${binVal})`;
       }
-      
+
       setSuccess(`✅ S-box berhasil di-generate!${parsedInfo} | Status: ${data.is_valid ? 'VALID ✓' : 'INVALID ✗'}`);
-      
+
       await analyzeSBox(data.sbox);
     } catch (err) {
       if (err.name === 'AbortError') {
@@ -169,9 +169,9 @@ export const SBoxGenerator = () => {
 
     setLoading(true);
     setError(null);
-    
+
     abortControllerRef.current = new AbortController();
-    
+
     try {
       const response = await fetch(`${API_BASE}/compare-sbox`, {
         method: 'POST',
@@ -228,7 +228,7 @@ export const SBoxGenerator = () => {
 
   const downloadCSV = (metrics, name) => {
     let csv = 'Metric,Value,Ideal Value\n';
-    
+
     Object.keys(metrics.metrics).forEach(key => {
       const value = metrics.metrics[key];
       const ideal = metrics.ideal_values[key] || '-';
@@ -296,7 +296,7 @@ export const SBoxGenerator = () => {
       {/* Generate S-box Section */}
       <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
         <h2 className="text-xl font-semibold mb-4">Generate S-box</h2>
-        
+
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -436,7 +436,7 @@ export const SBoxGenerator = () => {
                   </div>
                 ))}
               </div>
-              
+
               {/* S-box Rows */}
               {[...Array(16)].map((_, row) => (
                 <div key={row} className="flex mb-1">
@@ -444,7 +444,7 @@ export const SBoxGenerator = () => {
                   <div className="w-10 text-gray-500 font-bold flex items-center justify-center">
                     {row.toString(16).toUpperCase()}
                   </div>
-                  
+
                   {/* Row Values */}
                   {[...Array(16)].map((_, col) => {
                     const idx = row * 16 + col;
@@ -488,7 +488,7 @@ export const SBoxGenerator = () => {
             {Object.entries(sboxMetrics.metrics).map(([key, value]) => {
               const ideal = sboxMetrics.ideal_values[key];
               const displayValue = typeof value === 'number' ? value.toFixed(5) : value;
-              
+
               return (
                 <div key={key} className="bg-gradient-to-br from-gray-50 to-gray-100 p-4 rounded-lg border border-gray-200 hover:shadow-md transition-shadow">
                   <div className="flex justify-between items-start mb-2">
@@ -510,21 +510,20 @@ export const SBoxGenerator = () => {
       {/* Comparison Section */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
         <h2 className="text-xl font-semibold mb-4">Compare S-boxes</h2>
-        
+
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-4">
             <button
               onClick={() => setCompareMode(!compareMode)}
               disabled={loading}
-              className={`px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                compareMode 
-                  ? 'bg-gray-200 text-gray-800 hover:bg-gray-300' 
+              className={`px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${compareMode
+                  ? 'bg-gray-200 text-gray-800 hover:bg-gray-300'
                   : 'bg-blue-600 text-white hover:bg-blue-700'
-              }`}
+                }`}
             >
               {compareMode ? 'Cancel Compare' : 'Start Comparison'}
             </button>
-            
+
             {compareMode && generatedSBox && (
               <>
                 <select
@@ -540,7 +539,7 @@ export const SBoxGenerator = () => {
                   <option value="aes">AES Standard</option>
                   <option value="k44">K44 Proposed</option>
                 </select>
-                
+
                 {compareSBox && (
                   <div className="flex gap-2">
                     <button
@@ -579,7 +578,7 @@ export const SBoxGenerator = () => {
           {comparisonResult && (
             <div className="mt-6 border-t pt-6">
               <h3 className="text-lg font-semibold mb-4">Comparison Results</h3>
-              
+
               <div className="overflow-x-auto">
                 <table className="w-full text-sm border-collapse">
                   <thead>
@@ -595,7 +594,7 @@ export const SBoxGenerator = () => {
                       const val1 = comparisonResult.sbox1_metrics[metric];
                       const val2 = comparisonResult.sbox2_metrics[metric];
                       const winner = comparisonResult.winner[metric];
-                      
+
                       return (
                         <tr key={metric} className="border-b hover:bg-gray-50 transition-colors">
                           <td className="p-3 font-medium capitalize">{metric.replace(/_/g, ' ')}</td>
@@ -606,13 +605,12 @@ export const SBoxGenerator = () => {
                             {typeof val2 === 'number' ? val2.toFixed(5) : val2}
                           </td>
                           <td className="p-3 text-center">
-                            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                              winner === comparisonResult.sbox1_name
+                            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${winner === comparisonResult.sbox1_name
                                 ? 'bg-green-100 text-green-800'
                                 : winner === comparisonResult.sbox2_name
-                                ? 'bg-blue-100 text-blue-800'
-                                : 'bg-gray-100 text-gray-800'
-                            }`}>
+                                  ? 'bg-blue-100 text-blue-800'
+                                  : 'bg-gray-100 text-gray-800'
+                              }`}>
                               {winner === 'tie' ? '🤝 Tie' : `🏆 ${winner.split(' ')[0]}`}
                             </span>
                           </td>
@@ -632,7 +630,7 @@ export const SBoxGenerator = () => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
             <h3 className="text-lg font-semibold mb-4">Save S-box to Manager</h3>
-            
+
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 S-box Name

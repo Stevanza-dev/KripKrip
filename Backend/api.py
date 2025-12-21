@@ -1,7 +1,7 @@
 import os
 import base64
 import json
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from typing import Optional, List, Dict
@@ -18,12 +18,16 @@ from .image_encrypt_tool import encrypt_bytes_bytes, decrypt_bytes_bytes, key_to
 from .schemas import (
     SBoxModel, ListResponse, SBoxResponse,
     EncryptRequest, EncryptResponse, DecryptRequest,
-    ImageEncryptRequest, ImageEncryptResponse, ImageMeta
+    ImageEncryptRequest, ImageEncryptResponse, ImageMeta,
+    GenerateSBoxRequest, GenerateSBoxResponse,
+    AnalyzeSBoxRequest, AnalyzeSBoxResponse,
+    CompareSBoxRequest, CompareSBoxResponse
 )
 from . import sbox_store
 
 
 app = FastAPI(title='KripKrip API')
+router = APIRouter()
 
 # CORS
 origins = os.environ.get('ALLOWED_ORIGINS', '*')
@@ -72,7 +76,7 @@ def resolve_sbox(sbox_type: Optional[str], sbox_name: Optional[str], custom_sbox
 # EXISTING ENDPOINTS (Text/Image Encryption)
 # ============================================================================
 
-@app.post('/sboxes', status_code=201)
+@router.post('/sboxes', status_code=201)
 def post_sbox(payload: SBoxModel):
     try:
         path = sbox_store.save_sbox(payload.name, payload.sbox)
@@ -81,12 +85,12 @@ def post_sbox(payload: SBoxModel):
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@app.get('/sboxes', response_model=ListResponse)
+@router.get('/sboxes', response_model=ListResponse)
 def get_sboxes():
     return {'sboxes': sbox_store.list_sboxes()}
 
 
-@app.get('/sboxes/{name}', response_model=SBoxResponse)
+@router.get('/sboxes/{name}', response_model=SBoxResponse)
 def get_sbox(name: str):
     try:
         sbox = sbox_store.load_sbox(name)
@@ -95,7 +99,7 @@ def get_sbox(name: str):
         raise HTTPException(status_code=404, detail='Not found')
 
 
-@app.post('/encrypt', response_model=EncryptResponse)
+@router.post('/encrypt', response_model=EncryptResponse)
 def encrypt_text(req: EncryptRequest):
     sbox = resolve_sbox(req.sbox_type, req.sbox_name, req.custom_sbox)
     data = req.plaintext.encode('utf-8')
@@ -105,7 +109,7 @@ def encrypt_text(req: EncryptRequest):
     return {'cipher_base64': base64.b64encode(c).decode('utf-8')}
 
 
-@app.post('/decrypt', response_model=EncryptResponse)
+@router.post('/decrypt', response_model=EncryptResponse)
 def decrypt_text(req: DecryptRequest):
     sbox = resolve_sbox(req.sbox_type, req.sbox_name, req.custom_sbox)
     try:
@@ -124,7 +128,7 @@ def decrypt_text(req: DecryptRequest):
         return {'cipher_base64': base64.b64encode(p).decode('utf-8')}
 
 
-@app.post('/encrypt-image', response_model=ImageEncryptResponse)
+@router.post('/encrypt-image', response_model=ImageEncryptResponse)
 def encrypt_image(req: ImageEncryptRequest):
     sbox = resolve_sbox(req.sbox_type, req.sbox_name, req.custom_sbox)
     imeta = req.image_meta
@@ -139,7 +143,7 @@ def encrypt_image(req: ImageEncryptRequest):
     return {'image_meta': imeta_out}
 
 
-@app.post('/decrypt-image', response_model=ImageEncryptResponse)
+@router.post('/decrypt-image', response_model=ImageEncryptResponse)
 def decrypt_image(req: ImageEncryptRequest):
     sbox = resolve_sbox(req.sbox_type, req.sbox_name, req.custom_sbox)
     imeta = req.image_meta
@@ -160,39 +164,6 @@ def decrypt_image(req: ImageEncryptRequest):
 # ============================================================================
 # NEW: S-BOX GENERATOR ENDPOINTS
 # ============================================================================
-
-# Schemas for S-box Generator
-class GenerateSBoxRequest(BaseModel):
-    matrix_type: str  # 'aes', 'k44', or 'custom'
-    custom_matrix: Optional[List[int]] = None  # 8 integers
-    custom_row0: Optional[int] = None  # Alternative: hanya row 0
-
-class GenerateSBoxResponse(BaseModel):
-    sbox: List[int]
-    matrix: List[int]
-    matrix_type: str
-    is_valid: bool
-
-class AnalyzeSBoxRequest(BaseModel):
-    sbox: List[int]
-
-class AnalyzeSBoxResponse(BaseModel):
-    metrics: Dict
-    ideal_values: Dict
-
-class CompareSBoxRequest(BaseModel):
-    sbox1: List[int]
-    sbox2: List[int]
-    name1: Optional[str] = "S-box 1"
-    name2: Optional[str] = "S-box 2"
-
-class CompareSBoxResponse(BaseModel):
-    sbox1_name: str
-    sbox2_name: str
-    sbox1_metrics: Dict
-    sbox2_metrics: Dict
-    winner: Dict[str, str]
-
 
 def analyze_sbox_complete(sbox):
     """Run all 10 metrics analysis"""
@@ -254,7 +225,7 @@ def determine_winner(metric_name, val1, val2, name1, name2):
     return 'tie'
 
 
-@app.post('/generate-sbox', response_model=GenerateSBoxResponse)
+@router.post('/generate-sbox', response_model=GenerateSBoxResponse)
 def generate_sbox_endpoint(req: GenerateSBoxRequest):
     """Generate S-box from matrix"""
     try:
@@ -294,7 +265,7 @@ def generate_sbox_endpoint(req: GenerateSBoxRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.post('/analyze-sbox', response_model=AnalyzeSBoxResponse)
+@router.post('/analyze-sbox', response_model=AnalyzeSBoxResponse)
 def analyze_sbox_endpoint(req: AnalyzeSBoxRequest):
     """Analyze S-box with 10 cryptographic metrics"""
     if len(req.sbox) != 256:
@@ -312,7 +283,7 @@ def analyze_sbox_endpoint(req: AnalyzeSBoxRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.post('/compare-sbox', response_model=CompareSBoxResponse)
+@router.post('/compare-sbox', response_model=CompareSBoxResponse)
 def compare_sbox_endpoint(req: CompareSBoxRequest):
     """Compare two S-boxes"""
     if len(req.sbox1) != 256 or len(req.sbox2) != 256:
@@ -343,3 +314,7 @@ def compare_sbox_endpoint(req: CompareSBoxRequest):
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+app.include_router(router)
+app.include_router(router, prefix="/api")
