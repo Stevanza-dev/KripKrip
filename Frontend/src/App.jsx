@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { Home } from './components/Home';
-import { ImageEncryption } from './components/ImageEncryption';
-import { ImageDecryption } from './components/ImageDecryption';
+import { SBoxGenerator } from './components/Sboxgenerator';
 import { TextEncryption } from './components/TextEncryption';
 import { TextDecryption } from './components/TextDecryption';
+import { ImageEncryption } from './components/ImageEncryption';
+import { ImageDecryption } from './components/ImageDecryption';
 import { SBoxManager } from './components/SBoxManager';
 import { About } from './components/About';
 
@@ -18,10 +19,11 @@ export default function App() {
       <main className="flex-1 overflow-auto">
         <div className="p-8">
           {activeTab === 'home' && <Home setActiveTab={setActiveTab} />}
+          {activeTab === 'sbox-generator' && <SBoxGenerator />}      
+          {activeTab === 'encrypt-text' && <TextEncryption />}
+          {activeTab === 'decrypt-text' && <TextDecryption />}    
           {activeTab === 'encrypt-image' && <ImageEncryption />}
           {activeTab === 'decrypt-image' && <ImageDecryption />}
-          {activeTab === 'encrypt-text' && <TextEncryption />}
-          {activeTab === 'decrypt-text' && <TextDecryption />}
           {activeTab === 'sbox-manager' && <SBoxManager />}
           {activeTab === 'about' && <About />}
         </div>

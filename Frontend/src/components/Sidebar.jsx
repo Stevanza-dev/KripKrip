@@ -5,16 +5,17 @@ import logo from '../assets/logo-notext.png';
 export const Sidebar = ({ activeTab, setActiveTab }) => {
   const tabs = [
     { id: 'home', label: 'Home', icon: Home },
-    { id: 'encrypt-image', label: 'Image Encryption', icon: Lock },
-    { id: 'decrypt-image', label: 'Image Decryption', icon: Unlock },
+    { id: 'sbox-generator', label: 'S-box Generator & Analysis', icon: FileText },
     { id: 'encrypt-text', label: 'Text Encryption', icon: Type },
     { id: 'decrypt-text', label: 'Text Decryption', icon: Type },
+    { id: 'encrypt-image', label: 'Image Encryption', icon: Lock },
+    { id: 'decrypt-image', label: 'Image Decryption', icon: Unlock },
     { id: 'sbox-manager', label: 'S-box Manager', icon: FileText },
     { id: 'about', label: 'About', icon: Info }
   ];
 
   return (
-    <div className="w-64 bg-white border-r border-gray-200 h-screen flex flex-col">
+    <div className="w-100 bg-white border-r border-gray-200 h-screen flex flex-col">
       <div className="p-6 border-b border-gray-200">
         <button 
           onClick={() => setActiveTab('home')}

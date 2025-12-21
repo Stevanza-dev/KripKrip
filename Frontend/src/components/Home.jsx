@@ -1,8 +1,15 @@
 import React from 'react';
-import { Lock, Unlock, Type, FileText, ArrowRight } from 'lucide-react';
+import { Lock, Unlock, Type, FileText, ArrowRight, BarChart3 } from 'lucide-react';
 
 export const Home = ({ setActiveTab }) => {
   const features = [
+    {
+      id: 'sbox-generator',
+      icon: BarChart3,
+      title: 'S-box Generator & Analysis',
+      description: 'Generate dan analisis S-box dengan 10 metrik kriptografi',
+      color: 'bg-indigo-50 text-indigo-600 border-indigo-200'
+    },
     {
       id: 'encrypt-image',
       icon: Lock,
@@ -86,9 +93,9 @@ export const Home = ({ setActiveTab }) => {
       {/* Info Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg p-6 border border-gray-200">
-          <div className="text-3xl font-bold text-gray-900 mb-2">3</div>
+          <div className="text-3xl font-bold text-gray-900 mb-2">3+</div>
           <div className="text-sm font-medium text-gray-700 mb-1">Tipe S-box</div>
-          <div className="text-xs text-gray-600">AES, K44, Custom</div>
+          <div className="text-xs text-gray-600">AES, K44, Custom + Saved</div>
         </div>
         
         <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg p-6 border border-gray-200">
@@ -98,9 +105,9 @@ export const Home = ({ setActiveTab }) => {
         </div>
         
         <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg p-6 border border-gray-200">
-          <div className="text-3xl font-bold text-gray-900 mb-2">∞</div>
-          <div className="text-sm font-medium text-gray-700 mb-1">Custom S-box</div>
-          <div className="text-xs text-gray-600">Buat S-box sesuai kebutuhan</div>
+          <div className="text-3xl font-bold text-gray-900 mb-2">10</div>
+          <div className="text-sm font-medium text-gray-700 mb-1">Cryptographic Metrics</div>
+          <div className="text-xs text-gray-600">NL, SAC, BIC, LAP, DAP, DU, AD, TO, CI</div>
         </div>
       </div>
 
