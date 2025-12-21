@@ -1,8 +1,8 @@
 import React from 'react';
-import { Lock, Unlock, Type, FileText, Info, Home, Sun, Moon, Users } from 'lucide-react';
+import { Lock, Unlock, Type, FileText, Info, Home, Sun, Moon, Users, X } from 'lucide-react';
 import logo from '../assets/logo-noText.png';
 
-export const Sidebar = ({ activeTab, setActiveTab, isDarkMode, toggleDarkMode }) => {
+export const Sidebar = ({ activeTab, setActiveTab, isDarkMode, toggleDarkMode, onClose }) => {
   const tabs = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'sbox-generator', label: 'S-box Generator & Analysis', icon: FileText },
@@ -16,17 +16,25 @@ export const Sidebar = ({ activeTab, setActiveTab, isDarkMode, toggleDarkMode })
   ];
 
   return (
-    <div className="w-100 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 h-screen flex flex-col transition-colors duration-300">
-      <div className="p-6 border-b border-gray-200 dark:border-slate-800">
+    <div className="w-64 md:w-72 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 h-screen flex flex-col transition-colors duration-300">
+      <div className="p-6 border-b border-gray-200 dark:border-slate-800 flex items-center justify-between">
         <button
           onClick={() => setActiveTab('home')}
-          className="flex items-center gap-3 hover:opacity-80 transition-opacity w-full text-left"
+          className="flex items-center gap-3 hover:opacity-80 transition-opacity text-left"
         >
-          <img src={logo} alt="KripKrip Logo" className="w-20 h-20 bg-white rounded-full p-1" />
+          <img src={logo} alt="KripKrip Logo" className="w-10 h-10 bg-white rounded-full p-1" />
           <div>
             <h1 className="text-xl font-bold text-gray-900 dark:text-white">KripKrip</h1>
-            <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">Encryption Tool</p>
+            <p className="text-[10px] text-gray-500 dark:text-slate-400 font-medium">Encryption Tool</p>
           </div>
+        </button>
+
+        {/* Mobile Close Button */}
+        <button
+          onClick={onClose}
+          className="md:hidden p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg"
+        >
+          <X className="w-5 h-5" />
         </button>
       </div>
 
