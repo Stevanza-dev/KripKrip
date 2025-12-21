@@ -104,5 +104,15 @@ export const api = {
       throw new Error(error.detail || 'Failed to save S-box');
     }
     return response.json();
+  },
+
+  deleteSbox: async (name) => {
+    const response = await fetch(`${API_BASE}/sboxes/${name}`, {
+      method: 'DELETE'
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || 'Failed to delete S-box');
+    }
   }
 };

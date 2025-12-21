@@ -88,3 +88,19 @@ def list_sboxes():
                 sboxes.add(os.path.splitext(f)[0])
                 
     return list(sboxes)
+
+def delete_sbox(name: str):
+    # Try STORAGE_DIR first
+    path = os.path.join(STORAGE_DIR, f"{name}.json")
+    if os.path.exists(path):
+        os.remove(path)
+        return True
+    
+    # Check if it exists in BASE_DIR but we can't delete it (read-only case)
+    if READ_ONLY:
+        fallback_path = os.path.join(BASE_DIR, f"{name}.json")
+        if os.path.exists(fallback_path):
+             # Cannot delete from read-only base dir
+            raise PermissionError("Cannot delete default S-boxes in read-only mode")
+            
+    raise FileNotFoundError(f"S-box '{name}' not found")

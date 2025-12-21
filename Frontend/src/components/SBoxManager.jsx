@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FileText, Save, List, Loader2 } from 'lucide-react';
+import { FileText, Save, List, Loader2, Trash2 } from 'lucide-react';
 import { Alert } from './Alert';
 import { api } from '../services/api';
 
@@ -62,6 +62,27 @@ export const SBoxManager = () => {
     }
   };
 
+  const handleDeleteSbox = async (name) => {
+    if (!window.confirm(`Are you sure you want to delete "${name}"?`)) return;
+
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      await api.deleteSbox(name);
+      setSuccess(`S-box "${name}" deleted successfully`);
+      if (selectedSbox && selectedSbox.name === name) {
+        setSelectedSbox(null);
+      }
+      loadSboxes();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="max-w-4xl">
       <div className="flex items-center gap-3 mb-6">
@@ -79,7 +100,7 @@ export const SBoxManager = () => {
             <Save className="w-5 h-5" />
             Save New S-box
           </h2>
-          
+
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -139,12 +160,19 @@ export const SBoxManager = () => {
           ) : (
             <ul className="space-y-2">
               {savedSboxes.map((name) => (
-                <li key={name}>
+                <li key={name} className="flex items-center gap-2">
                   <button
                     onClick={() => handleViewSbox(name)}
-                    className="w-full text-left px-3 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                    className="flex-1 text-left px-3 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
                   >
                     <span className="text-sm font-medium text-gray-700">{name}</span>
+                  </button>
+                  <button
+                    onClick={() => handleDeleteSbox(name)}
+                    className="p-2 text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 rounded-lg transition-colors"
+                    title="Delete S-box"
+                  >
+                    <Trash2 className="w-5 h-5" />
                   </button>
                 </li>
               ))}
@@ -159,7 +187,7 @@ export const SBoxManager = () => {
           <h2 className="text-lg font-semibold mb-4">
             S-box Details: {selectedSbox.name}
           </h2>
-          
+
           <div className="bg-gray-50 rounded-lg p-4 overflow-x-auto">
             <pre className="text-xs font-mono whitespace-pre-wrap break-all">
               {JSON.stringify(selectedSbox.sbox, null, 2)}

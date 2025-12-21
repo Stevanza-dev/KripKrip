@@ -99,6 +99,17 @@ def get_sbox(name: str):
         raise HTTPException(status_code=404, detail='Not found')
 
 
+@router.delete('/sboxes/{name}', status_code=204)
+def delete_sbox_endpoint(name: str):
+    try:
+        sbox_store.delete_sbox(name)
+        return
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail='S-box not found')
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+
+
 @router.post('/encrypt', response_model=EncryptResponse)
 def encrypt_text(req: EncryptRequest):
     sbox = resolve_sbox(req.sbox_type, req.sbox_name, req.custom_sbox)
