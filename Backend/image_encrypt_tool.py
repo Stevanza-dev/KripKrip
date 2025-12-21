@@ -17,8 +17,23 @@ from .core_logic import GaloisFieldAES, generate_full_sbox, MATRIX_AES, MATRIX_K
 from .main_app import parse_number, generate_custom_matrix_from_row
 from . import main_app
 
-OUTPUT_DIR = os.path.join(os.path.dirname(__file__), 'output_images')
-os.makedirs(OUTPUT_DIR, exist_ok=True)
+import tempfile
+
+# Pre-determine a writable output directory to avoid crashes on Vercel
+BASE_OUTPUT_DIR = os.path.join(os.path.dirname(__file__), 'output_images')
+TEMP_OUTPUT_DIR = os.path.join(tempfile.gettempdir(), 'kripkrip_images')
+
+try:
+    os.makedirs(BASE_OUTPUT_DIR, exist_ok=True)
+    # Check writability
+    test_file = os.path.join(BASE_OUTPUT_DIR, '.test')
+    with open(test_file, 'w') as f:
+        f.write('test')
+    os.remove(test_file)
+    OUTPUT_DIR = BASE_OUTPUT_DIR
+except (OSError, PermissionError):
+    os.makedirs(TEMP_OUTPUT_DIR, exist_ok=True)
+    OUTPUT_DIR = TEMP_OUTPUT_DIR
 
 # Precompute S-boxes using the same generator as main_app to keep names consistent
 # (these variables mirror `main_app.py` naming: sbox_aes, sbox_k44, sbox_custom)
