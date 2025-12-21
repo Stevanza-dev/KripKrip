@@ -92,6 +92,11 @@ def get_sboxes():
 
 @router.get('/sboxes/{name}', response_model=SBoxResponse)
 def get_sbox(name: str):
+    # Check built-in cache first
+    name_lower = name.lower()
+    if name_lower in ('aes', 'k44'):
+        return {'name': name.upper(), 'sbox': _sbox_cache[name_lower]}
+        
     try:
         sbox = sbox_store.load_sbox(name)
         return {'name': name, 'sbox': sbox}
@@ -323,6 +328,89 @@ def compare_sbox_endpoint(req: CompareSBoxRequest):
             sbox2_metrics=metrics2,
             winner=winner
         )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# New Multi-Way Benchmark Endpoint
+from .schemas import BenchmarkRequest, BenchmarkResponse
+
+@router.post('/benchmark', response_model=BenchmarkResponse)
+def benchmark_endpoint(req: BenchmarkRequest):
+    """Benchmark AES vs K44 vs Optional Custom"""
+    try:
+        results = []
+        
+        # 1. AES
+        aes_sbox = _sbox_cache['aes']
+        aes_metrics = analyze_sbox_complete(aes_sbox)
+        results.append({'name': 'AES STANDARD', 'metrics': aes_metrics})
+        
+        # 2. K44
+        k44_sbox = _sbox_cache['k44']
+        k44_metrics = analyze_sbox_complete(k44_sbox)
+        results.append({'name': 'K44 PROPOSED', 'metrics': k44_metrics})
+        
+        # 3. Custom (if requested)
+        if req.include_custom and req.custom_sbox:
+            if len(req.custom_sbox) != 256:
+                raise HTTPException(status_code=400, detail='Custom S-box invalid length')
+            custom_metrics = analyze_sbox_complete(req.custom_sbox)
+            results.append({'name': req.custom_name, 'metrics': custom_metrics})
+            
+        # Determine Winners (N-way)
+        winners = {}
+        # We assume all results have same metric keys
+        metric_keys = results[0]['metrics'].keys()
+        
+        higher_better = ['nonlinearity', 'bic_nl', 'algebraic_degree', 'correlation_immunity']
+        closer_to_half = ['sac', 'bic_sac']
+        lower_better = ['lap', 'dap', 'differential_uniformity', 'transparency_order']
+
+        for m in metric_keys:
+            # Find best among all results
+            best_val = None
+            best_name = "tie"
+            
+            # Extract values for this metric
+            candidates = []
+            for r in results:
+                candidates.append((r['name'], r['metrics'][m]))
+            
+            # Sort/Find max/min
+            if m in higher_better:
+                # Max is better
+                candidates.sort(key=lambda x: x[1], reverse=True)
+                # Check for tie
+                if len(candidates) > 1 and candidates[0][1] == candidates[1][1]:
+                     winners[m] = 'tie'
+                else:
+                     winners[m] = candidates[0][0]
+                     
+            elif m in lower_better:
+                # Min is better
+                candidates.sort(key=lambda x: x[1])
+                if len(candidates) > 1 and candidates[0][1] == candidates[1][1]:
+                     winners[m] = 'tie'
+                else:
+                     winners[m] = candidates[0][0]
+            
+            elif m in closer_to_half:
+                # Closer to 0.5 is better
+                candidates.sort(key=lambda x: abs(x[1] - 0.5))
+                if len(candidates) > 1 and abs(candidates[0][1] - 0.5) == abs(candidates[1][1] - 0.5):
+                     winners[m] = 'tie'
+                else:
+                     winners[m] = candidates[0][0]
+            else:
+                winners[m] = '-'
+
+        return BenchmarkResponse(
+            sboxes=results,
+            winners=winners,
+            ideal_values=get_ideal_values()
+        )
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

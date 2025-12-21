@@ -1,7 +1,5 @@
 from pydantic import BaseModel, Field, validator
 from typing import List, Optional, Dict, Any
-import base64
-
 
 class SBoxModel(BaseModel):
     name: str
@@ -15,15 +13,12 @@ class SBoxModel(BaseModel):
             raise ValueError('S-box must be bijective (unique values)')
         return v
 
-
 class ListResponse(BaseModel):
     sboxes: List[str]
-
 
 class SBoxResponse(BaseModel):
     name: str
     sbox: List[int]
-
 
 class EncryptRequest(BaseModel):
     plaintext: str
@@ -32,10 +27,8 @@ class EncryptRequest(BaseModel):
     sbox_name: Optional[str] = None
     custom_sbox: Optional[List[int]] = None
 
-
 class EncryptResponse(BaseModel):
     cipher_base64: str
-
 
 class DecryptRequest(BaseModel):
     cipher_base64: str
@@ -43,7 +36,6 @@ class DecryptRequest(BaseModel):
     sbox_type: Optional[str] = 'aes'
     sbox_name: Optional[str] = None
     custom_sbox: Optional[List[int]] = None
-
 
 class ImageMeta(BaseModel):
     width: int
@@ -57,7 +49,6 @@ class ImageMeta(BaseModel):
             raise ValueError('mode must be RGB, L, or RGBA')
         return v
 
-
 class ImageEncryptRequest(BaseModel):
     image_meta: ImageMeta
     key: str
@@ -65,16 +56,13 @@ class ImageEncryptRequest(BaseModel):
     sbox_name: Optional[str] = None
     custom_sbox: Optional[List[int]] = None
 
-
 class ImageEncryptResponse(BaseModel):
     image_meta: ImageMeta
-
 
 class GenerateSBoxRequest(BaseModel):
     matrix_type: str = 'aes'
     custom_matrix: Optional[List[int]] = None
     custom_row0: Optional[int] = None
-
 
 class GenerateSBoxResponse(BaseModel):
     sbox: List[int]
@@ -82,15 +70,12 @@ class GenerateSBoxResponse(BaseModel):
     matrix_type: str
     is_valid: bool
 
-
 class AnalyzeSBoxRequest(BaseModel):
     sbox: List[int]
-
 
 class AnalyzeSBoxResponse(BaseModel):
     metrics: Dict[str, Any]
     ideal_values: Dict[str, Any]
-
 
 class CompareSBoxRequest(BaseModel):
     sbox1: List[int]
@@ -98,10 +83,19 @@ class CompareSBoxRequest(BaseModel):
     name1: Optional[str] = "S-box 1"
     name2: Optional[str] = "S-box 2"
 
-
 class CompareSBoxResponse(BaseModel):
     sbox1_name: str
     sbox2_name: str
     sbox1_metrics: Dict[str, Any]
     sbox2_metrics: Dict[str, Any]
     winner: Dict[str, str]
+
+class BenchmarkRequest(BaseModel):
+    include_custom: bool = False
+    custom_sbox: Optional[List[int]] = None
+    custom_name: Optional[str] = "Custom"
+
+class BenchmarkResponse(BaseModel):
+    sboxes: List[Dict[str, Any]] # List of {name: str, metrics: Dict}
+    winners: Dict[str, str]      # metric -> winner_name
+    ideal_values: Dict[str, Any]
