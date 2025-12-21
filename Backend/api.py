@@ -21,7 +21,9 @@ from .schemas import (
     ImageEncryptRequest, ImageEncryptResponse, ImageMeta,
     GenerateSBoxRequest, GenerateSBoxResponse,
     AnalyzeSBoxRequest, AnalyzeSBoxResponse,
-    CompareSBoxRequest, CompareSBoxResponse
+    CompareSBoxRequest, CompareSBoxResponse,
+    StandardSBoxesResponse, Metrics,
+    MultiCompareRequest, MultiCompareResponse
 )
 from . import sbox_store
 
@@ -45,13 +47,16 @@ app.add_middleware(
 )
 
 
+
 # Utilities
 _gf = GaloisFieldAES()
-_sbox_cache = {
-    'aes': generate_full_sbox(_gf, MATRIX_AES),
-    'k44': generate_full_sbox(_gf, MATRIX_K44)
-}
 
+# HARDCODED CONSTANTS TO ELIMINATE STARTUP LATENCY
+AES_SBOX = [99, 124, 119, 123, 242, 107, 111, 197, 48, 1, 103, 43, 254, 215, 171, 118, 202, 130, 201, 125, 250, 89, 71, 240, 173, 212, 162, 175, 156, 164, 114, 192, 183, 253, 147, 38, 54, 63, 247, 204, 52, 165, 229, 241, 113, 216, 49, 21, 4, 199, 35, 195, 24, 150, 5, 154, 7, 18, 128, 226, 235, 39, 178, 117, 9, 131, 44, 26, 27, 110, 90, 160, 82, 59, 214, 179, 41, 227, 47, 132, 83, 209, 0, 237, 32, 252, 177, 91, 106, 203, 190, 57, 74, 76, 88, 207, 208, 239, 170, 251, 67, 77, 51, 133, 69, 249, 2, 127, 80, 60, 159, 168, 81, 163, 64, 143, 146, 157, 56, 245, 188, 182, 218, 33, 16, 255, 243, 210, 205, 12, 19, 236, 95, 151, 68, 23, 196, 167, 126, 61, 100, 93, 25, 115, 96, 129, 79, 220, 34, 42, 144, 136, 70, 238, 184, 20, 222, 94, 11, 219, 224, 50, 58, 10, 73, 6, 36, 92, 194, 211, 172, 98, 145, 149, 228, 121, 231, 200, 55, 109, 141, 213, 78, 169, 108, 86, 244, 234, 101, 122, 174, 8, 186, 120, 37, 46, 28, 166, 180, 198, 232, 221, 116, 31, 75, 189, 139, 138, 112, 62, 181, 102, 72, 3, 246, 14, 97, 53, 87, 185, 134, 193, 29, 158, 225, 248, 152, 17, 105, 217, 142, 148, 155, 30, 135, 233, 206, 85, 40, 223, 140, 161, 137, 13, 191, 230, 66, 104, 65, 153, 45, 15, 176, 84, 187, 22]
+K44_SBOX = [99, 52, 165, 33, 134, 224, 231, 178, 192, 253, 100, 144, 2, 125, 168, 185, 36, 215, 54, 40, 5, 207, 132, 136, 161, 111, 55, 175, 156, 62, 190, 169, 237, 16, 10, 8, 201, 86, 157, 45, 199, 34, 82, 148, 172, 235, 220, 59, 230, 188, 19, 187, 163, 17, 250, 149, 244, 46, 217, 71, 216, 20, 246, 171, 126, 203, 133, 173, 177, 251, 221, 57, 94, 81, 97, 234, 158, 91, 151, 222, 66, 116, 225, 209, 1, 12, 228, 193, 252, 56, 114, 95, 28, 21, 211, 63, 104, 223, 180, 25, 131, 9, 210, 194, 138, 23, 239, 38, 80, 68, 142, 186, 76, 43, 145, 79, 22, 128, 67, 147, 124, 241, 229, 29, 32, 30, 154, 102, 49, 101, 50, 205, 198, 13, 150, 53, 174, 44, 58, 88, 118, 200, 191, 162, 113, 197, 7, 236, 15, 140, 24, 90, 152, 195, 123, 39, 226, 218, 112, 249, 73, 206, 77, 108, 14, 232, 6, 212, 167, 122, 189, 127, 4, 3, 78, 47, 92, 42, 213, 233, 65, 115, 27, 166, 245, 89, 143, 196, 106, 61, 179, 98, 117, 51, 26, 139, 164, 48, 255, 160, 202, 240, 183, 182, 0, 96, 72, 84, 176, 74, 227, 120, 18, 243, 129, 107, 109, 219, 69, 103, 208, 181, 184, 146, 85, 11, 155, 60, 238, 247, 83, 31, 137, 170, 204, 214, 35, 75, 130, 254, 93, 37, 70, 121, 110, 64, 159, 242, 141, 135, 153, 119, 248, 87, 105, 41]
+
+AES_METRICS = {"nonlinearity": 112.0, "sac": 0.5048828125, "bic_nl": 112.0, "bic_sac": 0.5046037946428571, "lap": 0.0625, "dap": 0.015625, "differential_uniformity": 4, "algebraic_degree": 7, "transparency_order": 32.0, "correlation_immunity": 0}
+K44_METRICS = {"nonlinearity": 112.0, "sac": 0.500732421875, "bic_nl": 112.0, "bic_sac": 0.5023716517857143, "lap": 0.0625, "dap": 0.015625, "differential_uniformity": 4, "algebraic_degree": 7, "transparency_order": 32.0, "correlation_immunity": 0}
 
 def resolve_sbox(sbox_type: Optional[str], sbox_name: Optional[str], custom_sbox: Optional[list]):
     st = (sbox_type or 'aes').lower()
@@ -66,8 +71,10 @@ def resolve_sbox(sbox_type: Optional[str], sbox_name: Optional[str], custom_sbox
             except FileNotFoundError:
                 raise HTTPException(status_code=404, detail='S-box not found')
         raise HTTPException(status_code=400, detail='custom_sbox or sbox_name required for custom type')
-    elif st in ('aes', 'k44'):
-        return _sbox_cache.get(st)
+    elif st == 'aes':
+        return AES_SBOX
+    elif st == 'k44':
+        return K44_SBOX
     else:
         raise HTTPException(status_code=400, detail='Unknown sbox_type')
 
@@ -215,25 +222,34 @@ def get_ideal_values():
     }
 
 
-def determine_winner(metric_name, val1, val2, name1, name2):
-    """Determine winner for a metric"""
+    return 'tie'
+
+
+def determine_winner_multi(metric_name: str, candidates: List[dict]):
+    """
+    candidates: list of dict {'name': str, 'value': val}
+    Returns name of winner or 'tie'
+    """
     higher_better = ['nonlinearity', 'bic_nl', 'algebraic_degree', 'correlation_immunity']
     closer_to_half = ['sac', 'bic_sac']
     lower_better = ['lap', 'dap', 'differential_uniformity', 'transparency_order']
     
-    if val1 == val2:
-        return 'tie'
-    
+    # Sort candidates
     if metric_name in higher_better:
-        return name1 if val1 > val2 else name2
+        best_val = max(c['value'] for c in candidates)
+        winners = [c['name'] for c in candidates if c['value'] == best_val]
     elif metric_name in closer_to_half:
-        diff1 = abs(val1 - 0.5)
-        diff2 = abs(val2 - 0.5)
-        return name1 if diff1 < diff2 else name2
+        # Find min diff from 0.5
+        best_diff = min(abs(c['value'] - 0.5) for c in candidates)
+        winners = [c['name'] for c in candidates if abs(abs(c['value'] - 0.5) - best_diff) < 1e-9]
     elif metric_name in lower_better:
-        return name1 if val1 < val2 else name2
-    
-    return 'tie'
+        best_val = min(c['value'] for c in candidates)
+        winners = [c['name'] for c in candidates if c['value'] == best_val]
+    else:
+
+        return 'tie'
+        
+    return winners[0] if len(winners) == 1 else 'tie'
 
 
 @router.post('/generate-sbox', response_model=GenerateSBoxResponse)
@@ -323,6 +339,86 @@ def compare_sbox_endpoint(req: CompareSBoxRequest):
             sbox2_metrics=metrics2,
             winner=winner
         )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get('/standard-sboxes', response_model=StandardSBoxesResponse)
+def get_standard_sboxes():
+    """Get standard AES and K44 S-boxes with their metrics"""
+    try:
+        return StandardSBoxesResponse(
+            aes=Metrics(name="AES Standard", sbox=AES_SBOX, metrics=AES_METRICS),
+            k44=Metrics(name="K44 Proposed", sbox=K44_SBOX, metrics=K44_METRICS),
+            ideal_values=get_ideal_values()
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post('/compare-multi', response_model=MultiCompareResponse)
+def compare_multi_sbox_endpoint(req: MultiCompareRequest):
+    """Compare AES, K44, and optionally Custom S-box"""
+    
+    # 1. AES (Hardcoded)
+    aes_metrics = AES_METRICS
+    aes_sbox = AES_SBOX
+    
+    # 2. K44 (Hardcoded)
+    k44_metrics = K44_METRICS
+    k44_sbox = K44_SBOX
+    
+    sboxes = [
+        Metrics(name="AES Standard", sbox=aes_sbox, metrics=aes_metrics),
+        Metrics(name="K44 Proposed", sbox=k44_sbox, metrics=k44_metrics)
+    ]
+
+    # 3. Custom (Optional)
+    if req.custom_sbox and len(req.custom_sbox) == 256:
+        try:
+            custom_metrics = analyze_sbox_complete(req.custom_sbox)
+            sboxes.append(Metrics(name=req.custom_name, sbox=req.custom_sbox, metrics=custom_metrics))
+        except Exception as e:
+             raise HTTPException(status_code=500, detail=str(e))
+    elif req.custom_sbox and len(req.custom_sbox) != 256:
+         raise HTTPException(status_code=400, detail='Custom S-box harus 256 nilai')
+        
+    try:
+        # Determine winners
+        winners = {}
+        metric_keys = aes_metrics.keys()
+        
+        for key in metric_keys:
+            candidates = [
+                {'name': s.name, 'value': s.metrics[key]} for s in sboxes
+            ]
+            winners[key] = determine_winner_multi(key, candidates)
+            
+        return MultiCompareResponse(
+            sboxes=sboxes,
+            ideal_values=get_ideal_values(),
+            winners=winners
+        )
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+        
+        # Determine winners
+        winners = {}
+        metric_keys = aes_metrics.keys()
+        
+        for key in metric_keys:
+            candidates = [
+                {'name': s.name, 'value': s.metrics[key]} for s in sboxes
+            ]
+            winners[key] = determine_winner_multi(key, candidates)
+            
+        return MultiCompareResponse(
+            sboxes=sboxes,
+            ideal_values=get_ideal_values(),
+            winners=winners
+        )
+            
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

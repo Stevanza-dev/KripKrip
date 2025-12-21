@@ -105,3 +105,26 @@ class CompareSBoxResponse(BaseModel):
     sbox1_metrics: Dict[str, Any]
     sbox2_metrics: Dict[str, Any]
     winner: Dict[str, str]
+
+
+class Metrics(BaseModel):
+    name: str
+    sbox: List[int]
+    metrics: Dict[str, Any]
+
+
+class StandardSBoxesResponse(BaseModel):
+    aes: Metrics
+    k44: Metrics
+    ideal_values: Dict[str, Any]
+
+
+class MultiCompareRequest(BaseModel):
+    custom_sbox: Optional[List[int]] = None
+    custom_name: Optional[str] = "Custom S-box"
+
+
+class MultiCompareResponse(BaseModel):
+    sboxes: List[Metrics]
+    ideal_values: Dict[str, Any]
+    winners: Dict[str, str]  # metric_name -> sbox_name

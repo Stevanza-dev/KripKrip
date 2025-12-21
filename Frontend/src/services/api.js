@@ -114,5 +114,29 @@ export const api = {
       const error = await response.json();
       throw new Error(error.detail || 'Failed to delete S-box');
     }
+  },
+
+  getStandardSBoxes: async () => {
+    const response = await fetch(`${API_BASE}/standard-sboxes`);
+    if (!response.ok) {
+      throw new Error('Failed to load standard S-boxes');
+    }
+    return response.json();
+  },
+
+  compareMultiSBox: async (customSbox, customName = "Custom S-box") => {
+    const response = await fetch(`${API_BASE}/compare-multi`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        custom_sbox: customSbox,
+        custom_name: customName
+      })
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || 'Comparison failed');
+    }
+    return response.json();
   }
 };
